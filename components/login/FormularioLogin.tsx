@@ -4,6 +4,7 @@
 
 import { LogIn, ShieldCheck } from 'lucide-react'
 import Boton from '../ui/Boton'
+import { useLogin } from '@/hooks/useLogin'
 
 export function FormularioLogin() {
   const {
@@ -72,7 +73,7 @@ export function FormularioLogin() {
 
         <Boton
           type="submit"
-          icono={<ShieldCheck className="h-5 w-5" aria-hidden="true" />}
+          icono={ShieldCheck }
           cargando={enviando}
         >
           Entrar
@@ -112,7 +113,7 @@ export function FormularioLogin() {
 
       <Boton
         type="submit"
-        icono={<ShieldCheck className="h-5 w-5" aria-hidden="true" />}
+        icono={ShieldCheck }
         cargando={enviando}
       >
         Entrar
