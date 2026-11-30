@@ -1,7 +1,7 @@
-
 import type { Metadata } from 'next'
-import  ListaPeliculas  from '@/components/ListaPeliculas'
-import { obtenerPeliculasVistas } from '@/lib/peliculas'
+import ListaPeliculas from '@/components/ListaPeliculas'
+import { obtenerPeliculasVistasDeUsuario } from '@/lib/peliculas'
+import { exigirUsuario } from '@/lib/sesion'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,7 +10,9 @@ export const metadata: Metadata = {
 }
 
 export default async function PaginaVistas() {
-  const peliculas = await obtenerPeliculasVistas()
+  const usuario = await exigirUsuario()
+
+  const peliculas = await obtenerPeliculasVistasDeUsuario(usuario.id)
   const total = peliculas.length
 
   const textoCantidad =
@@ -32,8 +34,10 @@ export default async function PaginaVistas() {
         <section>
           <ListaPeliculas
             peliculas={peliculas}
-            tituloVacio="Todavía no has visto ninguna"
-            subtituloVacio="Cuando marques una película como vista, aparecerá aquí"
+            haySesion={true}
+            idsVistas={peliculas.map((pelicula) => pelicula.id)}
+            tituloVacio="Todavía no has visto ninguna película"
+            subtituloVacio="Marca una película como vista para que aparezca aquí."
           />
         </section>
       </div>

@@ -1,16 +1,19 @@
-
 import type { Pelicula } from '@prisma/client'
 import EstadoVacio from '@/components/ui/EstadoVacio'
 import TarjetaPelicula from '@/components/TarjetaPelicula'
 
 type ListaPeliculasProps = {
   peliculas: Pelicula[]
+  idsVistas: string[]
+  haySesion: boolean
   tituloVacio: string
   subtituloVacio: string
 }
 
 export default function ListaPeliculas({
   peliculas,
+  idsVistas,
+  haySesion,
   tituloVacio,
   subtituloVacio,
 }: ListaPeliculasProps) {
@@ -29,6 +32,8 @@ export default function ListaPeliculas({
         <TarjetaPelicula
           key={pelicula.id}
           pelicula={pelicula}
+          vista={idsVistas.includes(pelicula.id)}
+          haySesion={haySesion}
         />
       ))}
     </div>

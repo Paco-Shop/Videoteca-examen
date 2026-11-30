@@ -6,7 +6,6 @@
 
 generator client {
   provider = "prisma-client-js"
-  
 }
 
 datasource db {
@@ -15,9 +14,114 @@ datasource db {
 }
 
 model Pelicula {
- id String @id @default(cuid())
- titulo String
- comentario String?
- vista Boolean @default(false)
- guardadaEn DateTime @default(now())
+  id         String   @id @default(cuid())
+  titulo     String
+  comentario String?
+  //vista      Boolean  @default(false)
+  guardadaEn DateTime @default(now())
+  comentarios Comentario[]
+  vistas      Vista[]      // ← NUEVA
+}
+
+model User {
+  id               String      @id
+  name             String
+  email            String
+  emailVerified    Boolean     @default(false)
+  image            String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  twoFactorEnabled Boolean?    @default(false)
+  rol              String?     @default("usuario")
+  sessions         Session[]
+  accounts         Account[]
+  twofactors       TwoFactor[]
+  comentarios Comentario[]
+  vistas Vista[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  @@index([secret])
+  @@index([userId])
+  @@map("twoFactor")
+}
+model Comentario {
+  id  String @id @default(cuid())
+  texto String
+  creadoEn DateTime @default(now())
+  peliculaId String
+  pelicula Pelicula @relation(fields: [peliculaId], references: [id], onDelete: Cascade)
+  usuarioId  String
+  usuario User @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+}
+model Vista {
+peliculaId String
+pelicula   Pelicula @relation(fields: [peliculaId], references: [id], onDelete: Cascade)
+
+usuarioId  String
+usuario    User     @relation(fields: [usuarioId], references: [id], onDelete:Cascade)
+
+marcadaEn  DateTime @default(now())
+
+@@id([usuarioId, peliculaId])
 }

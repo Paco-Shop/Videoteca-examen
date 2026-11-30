@@ -1,10 +1,17 @@
-
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import  BotonBorrar  from '@/components/BotonBorrar'
-import  BotonVista  from '@/components/BotonVista'
+import BotonBorrar from '@/components/BotonBorrar'
+import BotonVista from '@/components/BotonVista'
 import { EnlaceVolver } from '@/components/nav/EnlaceVolver'
-import { obtenerPeliculaPorId } from '@/lib/peliculas'
+import { FormularioComentario } from '@/components/peliculas/FormularioComentario'
+import { ListaComentarios } from '@/components/peliculas/ListaComentarios'
+import { obtenerComentariosDePelicula } from '@/lib/comentarios'
+import {
+  obtenerPeliculaPorId,
+  usuarioHaVisto,
+} from '@/lib/peliculas'
+import { obtenerUsuario, esAdministrador } from '@/lib/sesion'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,6 +36,14 @@ export default async function PaginaPelicula(
     notFound()
   }
 
+  const comentarios = await obtenerComentariosDePelicula(id)
+  const usuario = await obtenerUsuario()
+  const administrador = await esAdministrador()
+
+  const vista = usuario
+    ? await usuarioHaVisto(usuario.id, id)
+    : false
+
   const fechaRegistro = pelicula.guardadaEn.toLocaleDateString('es-ES', {
     day: 'numeric',
     month: 'long',
@@ -44,12 +59,12 @@ export default async function PaginaPelicula(
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span
               className={`rounded-full px-3 py-1 text-sm font-medium ${
-                pelicula.vista
+                vista
                   ? 'bg-exito/10 text-exito'
                   : 'bg-advertencia/10 text-advertencia'
               }`}
             >
-              {pelicula.vista ? 'Vista' : 'Pendiente'}
+              {vista ? 'Vista' : 'Pendiente'}
             </span>
 
             <p className="text-sm text-texto-secundario">
@@ -80,10 +95,40 @@ export default async function PaginaPelicula(
           </section>
 
           <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-borde pt-6">
-            <BotonVista id={pelicula.id} vista={pelicula.vista} />
+            {usuario && (
+              <BotonVista id={pelicula.id} vista={vista} />
+            )}
+
             <BotonBorrar id={pelicula.id} />
           </div>
         </article>
+
+        <section className="mt-10">
+          <h2 className="mb-5 text-2xl font-bold tracking-tight text-texto">
+            Comentarios
+          </h2>
+
+          {usuario ? (
+            <div className="mb-8 rounded-xl border border-borde bg-superficie p-5">
+              <FormularioComentario peliculaId={id} />
+            </div>
+          ) : (
+            <div className="mb-8 rounded-xl border border-borde bg-superficie p-5">
+              <Link
+                href="/login"
+                className="font-medium text-primario transition hover:opacity-80"
+              >
+                Inicia sesión para comentar
+              </Link>
+            </div>
+          )}
+
+          <ListaComentarios
+            comentarios={comentarios}
+            usuarioId={usuario?.id ?? null}
+            esAdministrador={administrador}
+          />
+        </section>
       </div>
     </main>
   )

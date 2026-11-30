@@ -2,11 +2,23 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import  prisma  from '@/lib/prisma'
+import prisma from '@/lib/prisma'
+import { obtenerUsuario } from '@/lib/sesion'
 
 export type ResultadoAccion = {
   exito: boolean
   mensaje: string
+}
+
+// Revalida las páginas afectadas por los cambios.
+function refrescarPaginas(peliculaId?: string) {
+  revalidatePath('/')
+  revalidatePath('/vistas')
+  revalidatePath('/no-vistas')
+
+  if (peliculaId) {
+    revalidatePath(`/peliculas/${peliculaId}`)
+  }
 }
 
 // Crea una película nueva.
@@ -43,11 +55,10 @@ export async function crearPelicula(
       data: {
         titulo,
         comentario: comentario || null,
-        vista: false,
       },
     })
 
-    revalidatePath('/')
+    refrescarPaginas()
 
     return {
       exito: true,
@@ -61,37 +72,55 @@ export async function crearPelicula(
   }
 }
 
-// Cambia el estado de una película.
+// Cambia el estado de una película para el usuario actual.
 export async function alternarVista(
-  id: string,
-  vista: boolean
+  peliculaId: string
 ): Promise<ResultadoAccion> {
+  const usuario = await obtenerUsuario()
+
+  if (!usuario) {
+    return {
+      exito: false,
+      mensaje: 'Tienes que iniciar sesión para marcar películas.',
+    }
+  }
+
   try {
-    const pelicula = await prisma.pelicula.findUnique({
-      where: { id },
+    const vista = await prisma.vista.findFirst({
+      where: {
+        usuarioId: usuario.id,
+        peliculaId,
+      },
     })
 
-    if (!pelicula) {
+    if (vista) {
+      await prisma.vista.deleteMany({
+        where: {
+          usuarioId: usuario.id,
+          peliculaId,
+        },
+      })
+
+      refrescarPaginas(peliculaId)
+
       return {
-        exito: false,
-        mensaje: 'No se ha encontrado la película.',
+        exito: true,
+        mensaje: 'Marcada como pendiente.',
       }
     }
 
-    await prisma.pelicula.update({
-      where: { id },
-      data: { vista },
+    await prisma.vista.create({
+      data: {
+        usuarioId: usuario.id,
+        peliculaId,
+      },
     })
 
-    revalidatePath('/')
-    revalidatePath('/vistas')
-    revalidatePath('/peliculas/' + id)
+    refrescarPaginas(peliculaId)
 
     return {
       exito: true,
-      mensaje: vista
-        ? 'Película marcada como vista.'
-        : 'Película marcada como pendiente.',
+      mensaje: 'Marcada como vista.',
     }
   } catch {
     return {
@@ -121,9 +150,7 @@ export async function borrarPelicula(
       where: { id },
     })
 
-    revalidatePath('/')
-    revalidatePath('/vistas')
-    revalidatePath('/peliculas/' + id)
+    refrescarPaginas(id)
 
     return {
       exito: true,
@@ -136,3 +163,4 @@ export async function borrarPelicula(
     }
   }
 }
+

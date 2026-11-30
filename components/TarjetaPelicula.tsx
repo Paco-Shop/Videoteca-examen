@@ -1,4 +1,3 @@
-
 import Link from 'next/link'
 import type { Pelicula } from '@prisma/client'
 import BotonVista from '@/components/BotonVista'
@@ -6,21 +5,25 @@ import BotonBorrar from '@/components/BotonBorrar'
 
 type TarjetaPeliculaProps = {
   pelicula: Pelicula
+  vista: boolean
+  haySesion: boolean
 }
 
 export default function TarjetaPelicula({
   pelicula,
+  vista,
+  haySesion,
 }: TarjetaPeliculaProps) {
-  const fecha = pelicula.guardadaEn.toLocaleDateString('es-ES', {
+  const fecha = new Intl.DateTimeFormat('es-ES', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  })
+  }).format(pelicula.guardadaEn)
 
   return (
     <article
       className={`flex flex-col gap-4 rounded-xl border p-5 shadow-sm ${
-        pelicula.vista
+        vista
           ? 'border-borde bg-superficie-secundaria opacity-75'
           : 'border-borde-secundario bg-superficie'
       }`}
@@ -45,10 +48,12 @@ export default function TarjetaPelicula({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3">
-        <BotonVista
-          id={pelicula.id}
-          vista={pelicula.vista}
-        />
+        {haySesion && (
+          <BotonVista
+            id={pelicula.id}
+            vista={vista}
+          />
+        )}
 
         <BotonBorrar id={pelicula.id} />
       </div>

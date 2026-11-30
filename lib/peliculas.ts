@@ -1,30 +1,84 @@
+import type { Pelicula } from "@prisma/client";
+import prisma from "@/lib/prisma";
 
-import type { Pelicula } from '@prisma/client'
-import prisma from './prisma'
-
-// Devuelve todas las películas: primero las pendientes y después las vistas.
-// Dentro de cada grupo, muestra primero las más recientes.
 export async function obtenerPeliculas(): Promise<Pelicula[]> {
-  return await prisma.pelicula.findMany({
-    orderBy: [{ vista: 'asc' }, { guardadaEn: 'desc' }],
-  })
+  return prisma.pelicula.findMany({
+    orderBy: {
+      guardadaEn: "desc",
+    },
+  });
 }
 
-// Devuelve exclusivamente las películas marcadas como vistas,
-// ordenadas de la más reciente a la más antigua.
-export async function obtenerPeliculasVistas(): Promise<Pelicula[]> {
-  return await prisma.pelicula.findMany({
-    where: { vista: true },
-    orderBy: { guardadaEn: 'desc' },
-  })
-}
-
-// Busca una película por su identificador.
-// Devuelve la película encontrada o null si no existe.
 export async function obtenerPeliculaPorId(
-  id: string
+  id: string,
 ): Promise<Pelicula | null> {
-  return await prisma.pelicula.findUnique({
-    where: { id },
-  })
+  
+  return prisma.pelicula.findUnique({
+    where: {
+      id,
+    },
+  });
+}
+
+export async function obtenerPeliculasVistasDeUsuario(
+  usuarioId: string,
+): Promise<Pelicula[]> {
+  return prisma.pelicula.findMany({
+    where: {
+      vistas: {
+        some: {
+          usuarioId,
+        },
+      },
+    },
+    orderBy: {
+      guardadaEn: "desc",
+    },
+  });
+}
+
+export async function obtenerPeliculasNoVistasDeUsuario(
+  usuarioId: string,
+): Promise<Pelicula[]> {
+  return prisma.pelicula.findMany({
+    where: {
+      vistas: {
+        none: {
+          usuarioId,
+        },
+      },
+    },
+    orderBy: {
+      guardadaEn: "desc",
+    },
+  });
+}
+
+export async function obtenerIdsVistasDeUsuario(
+  usuarioId: string,
+): Promise<string[]> {
+  const vistas = await prisma.vista.findMany({
+    where: {
+      usuarioId,
+    },
+    select: {
+      peliculaId: true,
+    },
+  });
+
+  return vistas.map((vista) => vista.peliculaId);
+}
+
+export async function usuarioHaVisto(
+  usuarioId: string,
+  peliculaId: string,
+): Promise<boolean> {
+  const vista = await prisma.vista.findFirst({
+    where: {
+      usuarioId,
+      peliculaId,
+    },
+  });
+
+  return vista !== null;
 }

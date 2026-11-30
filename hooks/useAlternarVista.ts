@@ -2,29 +2,30 @@
 'use client'
 
 import { useState } from 'react'
-import { toast } from 'sonner'
 import { alternarVista } from '@/actions/acciones-peliculas'
+import { toast } from 'sonner'
 
 export function useAlternarVista(id: string, vista: boolean) {
   const [cargando, setCargando] = useState(false)
 
   async function manejarClic() {
-    if (cargando) {
-      return
-    }
-
     setCargando(true)
 
     try {
-      const resultado = await alternarVista(id, !vista)
+      const resultado = await alternarVista(id)
 
-      if (resultado.exito) {
-        toast.success(resultado.mensaje)
-      } else {
+      if (!resultado.exito) {
         toast.error(resultado.mensaje)
+        return
       }
+
+      toast.success(
+        vista
+          ? 'Película marcada como pendiente.'
+          : 'Película marcada como vista.'
+      )
     } catch {
-      toast.error('Ha ocurrido un error inesperado al cambiar el estado de la película.')
+      toast.error('No se ha podido cambiar el estado de la película.')
     } finally {
       setCargando(false)
     }
