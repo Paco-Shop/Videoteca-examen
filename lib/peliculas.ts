@@ -1,3 +1,5 @@
+
+import { cache } from "react";
 import type { Pelicula } from "@prisma/client";
 import prisma from "@/lib/prisma";
 
@@ -9,16 +11,15 @@ export async function obtenerPeliculas(): Promise<Pelicula[]> {
   });
 }
 
-export async function obtenerPeliculaPorId(
-  id: string,
-): Promise<Pelicula | null> {
-  
-  return prisma.pelicula.findUnique({
-    where: {
-      id,
-    },
-  });
-}
+export const obtenerPeliculaPorId = cache(
+  async (id: string): Promise<Pelicula | null> => {
+    return prisma.pelicula.findUnique({
+      where: {
+        id,
+      },
+    });
+  },
+);
 
 export async function obtenerPeliculasVistasDeUsuario(
   usuarioId: string,

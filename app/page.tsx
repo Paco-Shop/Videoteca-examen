@@ -1,7 +1,8 @@
-
 import Link from 'next/link'
 import FormularioPelicula from '@/components/inicio/FormularioPelicula'
 import ListaPeliculas from '@/components/ListaPeliculas'
+import { DatosEstructurados } from '@/components/seo/DatosEstructurados'
+import { datosDelCatalogo } from '@/lib/datos-estructurados'
 import {
   obtenerPeliculas,
   obtenerIdsVistasDeUsuario,
@@ -20,6 +21,8 @@ export default async function PaginaPrincipal() {
 
   return (
     <main className="flex flex-col gap-8">
+      <DatosEstructurados datos={datosDelCatalogo(peliculas)} />
+
       <section className="flex flex-col gap-4">
         <FormularioPelicula />
 

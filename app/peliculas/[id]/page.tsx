@@ -1,57 +1,116 @@
-import type { Metadata } from 'next'
-import Link from 'next/link'
-import { notFound } from 'next/navigation'
-import BotonBorrar from '@/components/BotonBorrar'
-import BotonVista from '@/components/BotonVista'
-import { EnlaceVolver } from '@/components/nav/EnlaceVolver'
-import { FormularioComentario } from '@/components/peliculas/FormularioComentario'
-import { ListaComentarios } from '@/components/peliculas/ListaComentarios'
-import { obtenerComentariosDePelicula } from '@/lib/comentarios'
+
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import BotonBorrar from "@/components/BotonBorrar";
+import BotonVista from "@/components/BotonVista";
+import { DatosEstructurados } from "@/components/seo/DatosEstructurados";
+import { EnlaceVolver } from "@/components/nav/EnlaceVolver";
+import { FormularioComentario } from "@/components/peliculas/FormularioComentario";
+import { ListaComentarios } from "@/components/peliculas/ListaComentarios";
+import {
+  datosDeLaPelicula,
+  datosDeLaMiga,
+} from "@/lib/datos-estructurados";
+import { obtenerComentariosDePelicula } from "@/lib/comentarios";
 import {
   obtenerPeliculaPorId,
   usuarioHaVisto,
-} from '@/lib/peliculas'
-import { obtenerUsuario, esAdministrador } from '@/lib/sesion'
+} from "@/lib/peliculas";
+import { obtenerUsuario, esAdministrador } from "@/lib/sesion";
+import { NOMBRE_SITIO } from "@/lib/seo";
 
-export const dynamic = 'force-dynamic'
+export const dynamic = "force-dynamic";
+
+/**
+ * Convierte un texto en una descripción de una sola línea
+ * y limita su longitud al máximo indicado.
+ */
+function resumir(texto: string, maximo = 155): string {
+  const unaLinea = texto.replace(/\s+/g, " ").trim();
+
+  if (unaLinea.length <= maximo) {
+    return unaLinea;
+  }
+
+  return `${unaLinea.slice(0, maximo - 1).trimEnd()}…`;
+}
 
 export async function generateMetadata(
-  props: PageProps<'/peliculas/[id]'>
+  props: PageProps<"/peliculas/[id]">
 ): Promise<Metadata> {
-  const { id } = await props.params
-  const pelicula = await obtenerPeliculaPorId(id)
+  const { id } = await props.params;
+  const pelicula = await obtenerPeliculaPorId(id);
+
+  if (!pelicula) {
+    return {
+      title: "Película no encontrada",
+      robots: {
+        index: false,
+        follow: false,
+      },
+    };
+  }
+
+  const titulo = pelicula.titulo;
+  const descripcion = pelicula.comentario?.trim()
+    ? resumir(pelicula.comentario)
+    : "Consulta la información de esta película en Videoteca.";
+  const ruta = `/peliculas/${pelicula.id}`;
 
   return {
-    title: pelicula?.titulo ?? 'Película no encontrada',
-  }
+    title: titulo,
+    description: descripcion,
+    alternates: {
+      canonical: ruta,
+    },
+    openGraph: {
+      type: "video.movie",
+      title: titulo,
+      description: descripcion,
+      url: ruta,
+      siteName: NOMBRE_SITIO,
+      locale: "es_ES",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: titulo,
+      description: descripcion,
+    },
+  };
 }
 
 export default async function PaginaPelicula(
-  props: PageProps<'/peliculas/[id]'>
+  props: PageProps<"/peliculas/[id]">
 ) {
-  const { id } = await props.params
-  const pelicula = await obtenerPeliculaPorId(id)
+  const { id } = await props.params;
+  const pelicula = await obtenerPeliculaPorId(id);
 
   if (!pelicula) {
-    notFound()
+    notFound();
   }
 
-  const comentarios = await obtenerComentariosDePelicula(id)
-  const usuario = await obtenerUsuario()
-  const administrador = await esAdministrador()
+  const comentarios = await obtenerComentariosDePelicula(id);
+  const usuario = await obtenerUsuario();
+  const administrador = await esAdministrador();
 
   const vista = usuario
     ? await usuarioHaVisto(usuario.id, id)
-    : false
+    : false;
 
-  const fechaRegistro = pelicula.guardadaEn.toLocaleDateString('es-ES', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  })
+  const fechaRegistro = pelicula.guardadaEn.toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
   return (
     <main className="min-h-screen bg-fondo px-4 py-8 text-texto">
+      <DatosEstructurados
+        datos={datosDeLaPelicula(pelicula, comentarios)}
+      />
+      <DatosEstructurados datos={datosDeLaMiga(pelicula)} />
+
       <div className="mx-auto max-w-3xl">
         <EnlaceVolver href="/">Volver</EnlaceVolver>
 
@@ -60,11 +119,11 @@ export default async function PaginaPelicula(
             <span
               className={`rounded-full px-3 py-1 text-sm font-medium ${
                 vista
-                  ? 'bg-exito/10 text-exito'
-                  : 'bg-advertencia/10 text-advertencia'
+                  ? "bg-exito/10 text-exito"
+                  : "bg-advertencia/10 text-advertencia"
               }`}
             >
-              {vista ? 'Vista' : 'Pendiente'}
+              {vista ? "Vista" : "Pendiente"}
             </span>
 
             <p className="text-sm text-texto-secundario">
@@ -131,5 +190,5 @@ export default async function PaginaPelicula(
         </section>
       </div>
     </main>
-  )
+  );
 }
