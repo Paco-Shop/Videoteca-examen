@@ -1,9 +1,11 @@
+import { withSerwist } from "@serwist/turbopack";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    useOffline: true,
   },
   //cacheComponents: true,
   //partialPrefetching: true,
@@ -17,4 +19,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default  withSerwist(nextConfig);

@@ -1,8 +1,11 @@
 
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { Toaster } from "sonner"; // <-- AÑADIR
-import { BarraNavegacion } from "@/components/nav/BarraNavegacion"; // <-- AÑADIR
+import { Toaster } from "sonner";
+import { BarraNavegacion } from "@/components/nav/BarraNavegacion";
+import AvisoSinConexion from "@/components/pwa/AvisoSinConexion";
+import ModalInstalacion from "@/components/pwa/ModalInstalacion";
+import { SerwistProvider } from "@serwist/turbopack/react";
 import {
   URL_SITIO,
   NOMBRE_SITIO,
@@ -31,6 +34,13 @@ export const metadata: Metadata = {
   description: DESCRIPCION_SITIO,
 
   applicationName: NOMBRE_SITIO,
+
+  // Define cómo se comporta la app instalada en iPhone.
+  appleWebApp: {
+    capable: true,
+    title: NOMBRE_SITIO,
+    statusBarStyle: "default",
+  },
 
   alternates: {
     canonical: "/",
@@ -64,23 +74,37 @@ export const metadata: Metadata = {
   },
 };
 
+// Hay dos colores porque el proyecto adapta automáticamente la interfaz
+// al modo claro y al modo oscuro del sistema.
+export const viewport: Viewport = {
+  themeColor: [
+    {
+      media: "(prefers-color-scheme: light)",
+      color: "#eaf5fa",
+    },
+    {
+      media: "(prefers-color-scheme: dark)",
+      color: "#0b1d2b",
+    },
+  ],
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      
-      {/* AÑADIR bg-fondo y text-texto: es lo que aplica la paleta a TODA la web */}
- <body className="flex min-h-full flex-col bg-fondo text-texto">
- {/* AÑADIR esta línea: el menú entero vive en components/nav/ */}
- <BarraNavegacion />
- {children}
- {/* AÑADIR esta línea. theme="system" hace que los avisos sigan el
- modo claro/oscuro del sistema, igual que el resto de la paleta */}
- <Toaster position="top-right" richColors theme="system" />
- </body>
- </html>
-
+      <body className="flex min-h-full flex-col bg-fondo text-texto">
+        <SerwistProvider swUrl="/serwist/sw.js">
+          {/* El aviso va antes de la navegación para que el estado de conexión sea visible desde el principio. */}
+          <AvisoSinConexion />
+          <BarraNavegacion />
+          {children}
+          <ModalInstalacion />
+          <Toaster position="top-right" richColors theme="system" />
+        </SerwistProvider>
+      </body>
+    </html>
   );
 }
