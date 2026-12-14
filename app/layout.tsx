@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { BarraNavegacion } from "@/components/nav/BarraNavegacion";
 import AvisoSinConexion from "@/components/pwa/AvisoSinConexion";
 import ModalInstalacion from "@/components/pwa/ModalInstalacion";
+import { ModalAvisosPush } from "@/components/push/ModalAvisosPush";
 import { SerwistProvider } from "@serwist/turbopack/react";
 import {
   URL_SITIO,
@@ -102,6 +103,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <BarraNavegacion />
           {children}
           <ModalInstalacion />
+          {/* Va dentro de SerwistProvider para que el Service Worker esté registrado antes de suscribirse. */}
+          <ModalAvisosPush />
           <Toaster position="top-right" richColors theme="system" />
         </SerwistProvider>
       </body>

@@ -1,9 +1,11 @@
 
 'use server'
 
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import prisma from '@/lib/prisma'
 import { obtenerUsuario } from '@/lib/sesion'
+import { enviarAvisoATodos } from '@/lib/push'
 
 export type ResultadoAccion = {
   exito: boolean
@@ -51,7 +53,7 @@ export async function crearPelicula(
   }
 
   try {
-    await prisma.pelicula.create({
+    const pelicula = await prisma.pelicula.create({
       data: {
         titulo,
         comentario: comentario || null,
@@ -59,6 +61,22 @@ export async function crearPelicula(
     })
 
     refrescarPaginas()
+
+    // after() programa este trabajo para ejecutarse después de completar
+    // la respuesta. Así, el usuario no tiene que esperar al envío push.
+    // enviarAvisoATodos nunca lanza errores al llamador, por lo que un
+    // fallo de las notificaciones no puede interrumpir la creación.
+    //
+    // El aviso llega a todos los navegadores suscritos, incluido el del
+    // usuario que acaba de crear la película. Para excluir al autor en
+    // el futuro, bastaría filtrar por usuarioId: { not: autorId }.
+    after(() =>
+      enviarAvisoATodos({
+        titulo: 'Nueva película en Videoteca',
+        cuerpo: `«${pelicula.titulo}» ya está en el catálogo.`,
+        url: `/peliculas/${pelicula.id}`,
+      }),
+    )
 
     return {
       exito: true,
@@ -163,4 +181,3 @@ export async function borrarPelicula(
     }
   }
 }
-

@@ -14,30 +14,31 @@ datasource db {
 }
 
 model Pelicula {
-  id         String   @id @default(cuid())
-  titulo     String
-  comentario String?
+  id          String       @id @default(cuid())
+  titulo      String
+  comentario  String?
   //vista      Boolean  @default(false)
-  guardadaEn DateTime @default(now())
+  guardadaEn  DateTime     @default(now())
   comentarios Comentario[]
-  vistas      Vista[]      // ← NUEVA
+  vistas      Vista[] // ← NUEVA
 }
 
 model User {
-  id               String      @id
+  id               String       @id
   name             String
   email            String
-  emailVerified    Boolean     @default(false)
+  emailVerified    Boolean      @default(false)
   image            String?
-  createdAt        DateTime    @default(now())
-  updatedAt        DateTime    @updatedAt
-  twoFactorEnabled Boolean?    @default(false)
-  rol              String?     @default("usuario")
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  twoFactorEnabled Boolean?     @default(false)
+  rol              String?      @default("usuario")
   sessions         Session[]
   accounts         Account[]
   twofactors       TwoFactor[]
-  comentarios Comentario[]
-  vistas Vista[]
+  comentarios      Comentario[]
+  vistas           Vista[]
+  suscripcionesPush SuscripcionPush[]
 
   @@unique([email])
   @@map("user")
@@ -105,23 +106,47 @@ model TwoFactor {
   @@index([userId])
   @@map("twoFactor")
 }
+
 model Comentario {
-  id  String @id @default(cuid())
-  texto String
-  creadoEn DateTime @default(now())
+  id         String   @id @default(cuid())
+  texto      String
+  creadoEn   DateTime @default(now())
   peliculaId String
-  pelicula Pelicula @relation(fields: [peliculaId], references: [id], onDelete: Cascade)
+  pelicula   Pelicula @relation(fields: [peliculaId], references: [id], onDelete: Cascade)
   usuarioId  String
-  usuario User @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  usuario    User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 }
+
 model Vista {
-peliculaId String
-pelicula   Pelicula @relation(fields: [peliculaId], references: [id], onDelete: Cascade)
+  peliculaId String
+  pelicula   Pelicula @relation(fields: [peliculaId], references: [id], onDelete: Cascade)
 
-usuarioId  String
-usuario    User     @relation(fields: [usuarioId], references: [id], onDelete:Cascade)
+  usuarioId String
+  usuario   User   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
-marcadaEn  DateTime @default(now())
+  marcadaEn DateTime @default(now())
 
-@@id([usuarioId, peliculaId])
+  @@id([usuarioId, peliculaId])
+}
+
+// Una fila = un NAVEGADOR de un usuario, no un usuario. La misma persona con
+// el móvil y el portátil tiene dos filas, y a cada dispositivo le llega su aviso.
+model SuscripcionPush {
+  id        String   @id @default(cuid())
+  // Dirección que da el navegador para llegar a ese dispositivo (la de Google,
+  // Mozilla o Apple, según el navegador). Es única: si llega dos veces, es el
+  // mismo dispositivo y no hay que guardarlo de nuevo.
+  endpoint  String   @unique
+  // Las dos claves con las que se cifra el contenido del aviso, para que el
+  // servicio de push intermedio (Google, Mozilla, Apple) no pueda leerlo.
+  // Los nombres son los que da el propio navegador.
+  p256dh    String
+  auth      String
+  creadaEn  DateTime @default(now())
+  usuarioId String
+  // Cascade: si se borra la cuenta, desaparecen sus suscripciones.
+  usuario User @relation(fields: [usuarioId], references: [id], onDelete:Cascade)
+
+  // Al consultar si un usuario ya aceptó se busca por usuarioId.
+  @@index([usuarioId])
 }
