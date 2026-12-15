@@ -18,6 +18,8 @@ model Pelicula {
   titulo      String
   comentario  String?
   //vista      Boolean  @default(false)
+  imagenUrl String?
+
   guardadaEn  DateTime     @default(now())
   comentarios Comentario[]
   vistas      Vista[] // ← NUEVA

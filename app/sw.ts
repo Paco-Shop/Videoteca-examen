@@ -6,7 +6,20 @@ declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
     __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
   }
+  // Los tipos del DOM que trae TypeScript NO declaran `image` dentro de
+  // NotificationOptions: solo badge, body, data, dir, icon, lang,
+  // requireInteraction, silent y tag. Compruébalo tú mismo:
+  // grep -A 12 "interface NotificationOptions" node_modules/typescript/lib/lib.dom.d.ts
+  // El motivo es que `image` sigue siendo experimental y no la implementan
+  // todos los navegadores. Existe en el estándar y Chrome la pinta, así que
+  // estas tres líneas AÑADEN el campo al tipo de siempre en vez de inventar
+  // uno nuevo o tapar el error con `any`. Se llama ampliación de interfaz, y
+  // es la forma correcta de describir algo que el navegador sí tiene.
+  interface NotificationOptions {
+    image?: string;
+  }
 }
+
 declare const self: ServiceWorkerGlobalScope;
 // Las rutas que NUNCA se guardan en la caché del dispositivo. Son las mismas
 // que no se indexan (regla 28), y por el mismo motivo: no son públicas.
@@ -82,70 +95,72 @@ serwist.addEventListeners();
 // sitio del proyecto que puede recibir un push.
 /** Lo que manda el servidor en el aviso. Tiene que coincidir con lib/push.ts. */
 type AvisoPush = {
- titulo: string
- cuerpo: string
- url: string
-}
+  titulo: string;
+  cuerpo: string;
+  url: string;
+  imagen?: string;
+};
 // EVENTO 1: llega un aviso del servidor.
-self.addEventListener('push', (evento) => {
- // Un push sin datos es legal (sirve para "despierta y mira si hay algo").
- // Nosotros siempre mandamos datos, así que si no hay, no hay nada que hacer.
- if (!evento.data) return
- const aviso: AvisoPush = evento.data.json()
- // waitUntil: "no me mates hasta que esto acabe". Sin él, el navegador puede
- // apagar el service worker antes de que la notificación llegue a pintarse.
- evento.waitUntil(
- self.registration.showNotification(aviso.titulo, {
- body: aviso.cuerpo,
- // Los dos son la ruta del icono que dibuja app/icon.tsx: tampoco aquí
- // entra ningún PNG en el repositorio.
- icon: '/icon',
- badge: '/icon',
- lang: 'es-ES',
- // `tag` agrupa: si llegan dos avisos de la misma película, el segundo
- // sustituye al primero en vez de apilarse. Como la url es distinta por
- // película, cada película tiene su propia notificación.
- tag: aviso.url,
- // Lo único que sobrevive al cierre de la app: aquí guardamos a dónde hay
- // que ir cuando el usuario toque la notificación.
- data: { url: aviso.url },
- }),
- )
-})
+self.addEventListener("push", (evento) => {
+  // Un push sin datos es legal (sirve para "despierta y mira si hay algo").
+  // Nosotros siempre mandamos datos, así que si no hay, no hay nada que hacer.
+  if (!evento.data) return;
+  const aviso: AvisoPush = evento.data.json();
+  // waitUntil: "no me mates hasta que esto acabe". Sin él, el navegador puede
+  // apagar el service worker antes de que la notificación llegue a pintarse.
+  evento.waitUntil(
+    self.registration.showNotification(aviso.titulo, {
+      body: aviso.cuerpo,
+      // Los dos son la ruta del icono que dibuja app/icon.tsx: tampoco aquí
+      // entra ningún PNG en el repositorio.
+      icon: "/icon",
+      badge: "/icon",
+      lang: "es-ES",
+      // `tag` agrupa: si llegan dos avisos de la misma película, el segundo
+      // sustituye al primero en vez de apilarse. Como la url es distinta por
+      // película, cada película tiene su propia notificación.
+      tag: aviso.url,
+      // Lo único que sobrevive al cierre de la app: aquí guardamos a dónde hay
+      // que ir cuando el usuario toque la notificación.
+      data: { url: aviso.url },
+      image: aviso.imagen,
+    }),
+  );
+});
 // EVENTO 2: el usuario toca la notificación.
-self.addEventListener('notificationclick', (evento) => {
- // Cerrarla a mano es obligatorio en Android: si no, se queda pegada.
- evento.notification.close()
- const datos = evento.notification.data as { url?: string } | null
- evento.waitUntil(abrirEnLaApp(datos?.url ?? '/'))
-})
+self.addEventListener("notificationclick", (evento) => {
+  // Cerrarla a mano es obligatorio en Android: si no, se queda pegada.
+  evento.notification.close();
+  const datos = evento.notification.data as { url?: string } | null;
+  evento.waitUntil(abrirEnLaApp(datos?.url ?? "/"));
+});
 /**
-* Lleva al usuario a una ruta de la app.
-*
-* El orden importa y es la parte que se hace mal casi siempre: si la PWA ya
-* está abierta, hay que ENFOCAR esa ventana y navegar dentro de ella. Si se
-* llama a `openWindow` directamente, en Android aparece una segunda ventana de
-* la misma aplicación y el usuario se queda con dos.
-*/
+ * Lleva al usuario a una ruta de la app.
+ *
+ * El orden importa y es la parte que se hace mal casi siempre: si la PWA ya
+ * está abierta, hay que ENFOCAR esa ventana y navegar dentro de ella. Si se
+ * llama a `openWindow` directamente, en Android aparece una segunda ventana de
+ * la misma aplicación y el usuario se queda con dos.
+ */
 async function abrirEnLaApp(url: string) {
- const ventanas = await self.clients.matchAll({
- type: 'window',
- // Incluye también las pestañas que todavía no controla este service
- // worker (acaba de actualizarse, por ejemplo).
- includeUncontrolled: true,
- })
- for (const ventana of ventanas) {
- if (new URL(ventana.url).origin !== self.location.origin) continue
- await ventana.focus()
- // `navigate` solo funciona si el service worker controla esa ventana. Si no
- // la controla lanza error, y entonces vale con haberla enfocado.
- try {
- await ventana.navigate(url)
- } catch {
- // Enfocada pero sin navegar: el usuario ve la app, aunque en otra página.
- }
- return
- }
- // No había ninguna ventana abierta: se abre la PWA en la ruta del aviso.
- await self.clients.openWindow(url)
+  const ventanas = await self.clients.matchAll({
+    type: "window",
+    // Incluye también las pestañas que todavía no controla este service
+    // worker (acaba de actualizarse, por ejemplo).
+    includeUncontrolled: true,
+  });
+  for (const ventana of ventanas) {
+    if (new URL(ventana.url).origin !== self.location.origin) continue;
+    await ventana.focus();
+    // `navigate` solo funciona si el service worker controla esa ventana. Si no
+    // la controla lanza error, y entonces vale con haberla enfocado.
+    try {
+      await ventana.navigate(url);
+    } catch {
+      // Enfocada pero sin navegar: el usuario ve la app, aunque en otra página.
+    }
+    return;
+  }
+  // No había ninguna ventana abierta: se abre la PWA en la ruta del aviso.
+  await self.clients.openWindow(url);
 }

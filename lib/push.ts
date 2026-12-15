@@ -30,9 +30,11 @@ if (hayClaves) {
  * y el Service Worker lo recibe y lo lee.
  */
 export type AvisoPush = {
-  titulo: string
-  cuerpo: string
-  url: string
+  titulo: string;
+  cuerpo: string;
+  url: string;
+  imagen?: string;
+
 }
 
 /**
