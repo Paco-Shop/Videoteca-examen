@@ -69,10 +69,7 @@ export async function crearPelicula(
     });
 
     refrescarPaginas();
-    // Eliminamos la imagen en segundo plano.
-    // Si falla, borrarImagen captura el error y el borrado de la película
-    // no se ve afectado.
-    after(() => borrarImagen(pelicula.imagenUrl));
+
 
     // after() programa este trabajo para ejecutarse después de completar
     // la respuesta. Así, el usuario no tiene que esperar al envío push.
@@ -182,7 +179,11 @@ export async function borrarPelicula(id: string): Promise<ResultadoAccion> {
     });
 
     refrescarPaginas(id);
-
+    // Eliminamos la imagen en segundo plano.
+    // Si falla, borrarImagen captura el error y el borrado de la película
+    // no se ve afectado.
+    after(() => borrarImagen(pelicula.imagenUrl));
+    
     return {
       exito: true,
       mensaje: "Película borrada correctamente.",
