@@ -42,6 +42,7 @@ model User {
   vistas           Vista[]
   suscripcionesPush SuscripcionPush[]
   lineasCarrito     LineaCarrito[]
+  pedidos           Pedido[]
 
   @@unique([email])
   @@map("user")
@@ -175,6 +176,7 @@ model Producto {
   activo         Boolean        @default(true)
   creadoEn       DateTime       @default(now())
   lineasCarrito  LineaCarrito[]
+  lineasPedido   LineaPedido[]
 }
 
 // El carrito de un usuario son sus líneas: no hay un modelo Carrito ni un
@@ -201,4 +203,47 @@ model LineaCarrito {
   // Prisma genera con este orden el nombre usuarioId_productoId.
   @@unique([usuarioId, productoId])
   @@index([usuarioId])
+}
+
+// Un pedido es un DOCUMENTO: se crea cuando Stripe confirma el cobro (en el
+// webhook) y ya no cambia. No tiene campo estado porque todo pedido de esta
+// tienda está pagado: la fila no existe hasta que el dinero está cobrado.
+model Pedido {
+  id            String   @id @default(cuid())
+  // El identificador de la sesión de Stripe. El @unique es la BARRERA 2 de la
+  // idempotencia (regla 63): si dos avisos iguales llegan a la vez y los dos
+  // pasan el findUnique, el segundo create falla en la base de datos.
+  sesionPagoId  String   @unique
+  // Al contrario que en el carrito, el total SÍ se guarda: es lo que se cobró
+  // de verdad, y no se recalcula nunca.
+  totalCentimos Int
+  creadoEn      DateTime @default(now())
+
+  usuarioId String
+  usuario   User   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  lineas LineaPedido[]
+
+  @@index([usuarioId])
+}
+
+// Las líneas COPIAN nombre y precio (un snapshot): el pedido de ayer dice lo
+// que costaba ayer aunque el producto cambie o desaparezca.
+model LineaPedido {
+  id             String @id @default(cuid())
+  nombre         String
+  precioCentimos Int
+  cantidad       Int
+
+  // Cascade: una línea sin su pedido no significa nada.
+  pedidoId String
+  pedido   Pedido @relation(fields: [pedidoId], references: [id], onDelete: Cascade)
+
+  // SetNull, al revés que en el carrito: un carrito es una intención y puede
+  // perderse; un pedido es un documento y no. Si se borra el producto, la
+  // línea se queda con su nombre y su precio copiados.
+  productoId String?
+  producto   Producto? @relation(fields: [productoId], references: [id], onDelete: SetNull)
+
+  @@index([pedidoId])
 }
