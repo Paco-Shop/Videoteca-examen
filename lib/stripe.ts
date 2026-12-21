@@ -19,7 +19,7 @@ function obtenerCliente(): Stripe {
     )
   }
 
-  // SIN apiVersion: si no se pasa, el SDK usa la versión de la API con la que
+  // SIN fijar la versión de la API: si no se pasa, el SDK usa la versión de la API con la que
   // se publicó, que es justo la que describen sus tipos. Fijarla a mano hace
   // que TypeScript deje de compilar en cuanto se actualiza el paquete.
   const cliente = new Stripe(clave)
