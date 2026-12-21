@@ -25,6 +25,9 @@ export type ResultadoImagen =
 
 export async function subirImagen(
   archivo: File | null,
+  // Carpeta del almacén. Por defecto 'peliculas', así todas las llamadas que
+  // ya existían siguen igual; los productos pasan 'productos'.
+  carpeta: string = 'peliculas',
 ): Promise<ResultadoImagen> {
   try {
     // La imagen es opcional: no disponer de ella no constituye un error.
@@ -74,7 +77,7 @@ export async function subirImagen(
     // podría contener caracteres inesperados o información no deseada.
     // Utilizamos un nombre fijo y dejamos que Vercel Blob genere un sufijo
     // aleatorio para evitar colisiones entre subidas.
-    const blob = await put('peliculas/caratula.webp', optimizada, {
+    const blob = await put(`${carpeta}/caratula.webp`, optimizada, {
       access: 'public',
       addRandomSuffix: true,
       contentType: 'image/webp',

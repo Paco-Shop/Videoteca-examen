@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { obtenerUsuario } from '@/lib/sesion'
 import { BotonSalir } from './BotonSalir'
+import { EnlaceCarrito } from './EnlaceCarrito'
 
 
 // Navegación principal de la web: se pinta una sola vez, en app/layout.tsx,
@@ -14,6 +15,12 @@ export async function BarraNavegacion() {
         <div className="flex flex-wrap items-center gap-6">
           <Link href="/" className="hover:underline">
             Todas
+          </Link>
+
+          {/* Siempre visible, también sin sesión: la tienda se puede mirar sin
+              cuenta, y esconder el enlace sería esconder el catálogo. */}
+          <Link href="/tienda" className="hover:underline">
+            Tienda
           </Link>
 
           {usuario && (
@@ -32,6 +39,8 @@ export async function BarraNavegacion() {
         <div className="flex flex-wrap items-center gap-4">
           {usuario ? (
             <>
+              <EnlaceCarrito usuarioId={usuario.id} />
+
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-texto-secundario">
                   {usuario.name}

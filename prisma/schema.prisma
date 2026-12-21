@@ -41,6 +41,7 @@ model User {
   comentarios      Comentario[]
   vistas           Vista[]
   suscripcionesPush SuscripcionPush[]
+  lineasCarrito     LineaCarrito[]
 
   @@unique([email])
   @@map("user")
@@ -150,5 +151,54 @@ model SuscripcionPush {
   usuario User @relation(fields: [usuarioId], references: [id], onDelete:Cascade)
 
   // Al consultar si un usuario ya aceptó se busca por usuarioId.
+  @@index([usuarioId])
+}
+
+// Un artículo de la tienda. No hay categorías, variantes ni tabla de imágenes:
+// el modelo se diseña contra el enunciado, y cada tabla de más hay que
+// mantenerla para siempre.
+model Producto {
+  id             String         @id @default(cuid())
+  nombre         String
+  // El precio va en CÉNTIMOS y en un entero, nunca en un Float ni en un
+  // Decimal: los decimales en binario no son exactos (19.99 * 100 da
+  // 1998.9999999999998) y el error se acumula al sumar. La unidad va en el
+  // nombre para que nadie le meta 19.99.
+  precioCentimos Int
+  // La dirección de la foto en el almacén, nunca la foto. Opcional.
+  imagenUrl      String?
+  // Cero por defecto: un producto sin stock declarado no se puede comprar,
+  // que es el lado seguro del error.
+  stock          Int            @default(0)
+  // Borrado lógico: los productos se retiran, no se borran, porque el día que
+  // haya pedidos un borrado de verdad se llevaría por delante el historial.
+  activo         Boolean        @default(true)
+  creadoEn       DateTime       @default(now())
+  lineasCarrito  LineaCarrito[]
+}
+
+// El carrito de un usuario son sus líneas: no hay un modelo Carrito ni un
+// importe guardado (la suma es una multiplicación y se calcula al pintar).
+// Tampoco se copia el precio: mientras algo está en el carrito, vale lo que
+// valga el producto ahora.
+model LineaCarrito {
+  id         String   @id @default(cuid())
+  cantidad   Int      @default(1)
+  // Solo para ordenar: sin él, las líneas bailarían al cambiar una cantidad.
+  agregadaEn DateTime @default(now())
+
+  // Cascade: si algún día se borra un producto de verdad, sus líneas se van
+  // con él. No hay carritos con fantasmas.
+  productoId String
+  producto   Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  // Cascade: sin dueño no hay carrito.
+  usuarioId String
+  usuario   User   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  // Un usuario no puede tener dos líneas del mismo producto, y lo impide la
+  // base de datos, no el código. Es lo que permite añadir con un solo upsert.
+  // Prisma genera con este orden el nombre usuarioId_productoId.
+  @@unique([usuarioId, productoId])
   @@index([usuarioId])
 }
