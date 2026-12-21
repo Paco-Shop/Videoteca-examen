@@ -2,6 +2,8 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import EstadoVacio from '@/components/ui/EstadoVacio'
 import LineaDelCarrito from '@/components/carrito/LineaDelCarrito'
+import BotonPagar from '@/components/carrito/BotonPagar'
+import { hayPasarelaDePago } from '@/lib/stripe'
 import { calcularTotal, lineasSinStock, obtenerCarrito } from '@/lib/carrito'
 import { formatearPrecio } from '@/lib/dinero'
 import { exigirUsuario } from '@/lib/sesion'
@@ -85,6 +87,16 @@ export default async function PaginaCarrito() {
                   Ajusta las cantidades antes de pagar.
                 </p>
               )}
+
+              {/* La pasarela se comprueba aquí, en el servidor, y baja como prop. */}
+              <BotonPagar
+                hayPasarela={hayPasarelaDePago()}
+                hayProblemas={problemas.length > 0}
+              />
+              <p className="text-xs text-texto-terciario">
+                El pago se hace en la pasarela segura de Stripe: los datos de tu
+                tarjeta no pasan por esta web.
+              </p>
             </section>
           </>
         )}
