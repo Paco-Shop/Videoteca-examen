@@ -32,6 +32,10 @@ export async function BarraNavegacion() {
               <Link href="/no-vistas" className="hover:underline">
                 No vistas
               </Link>
+
+              <Link href="/pedidos" className="hover:underline">
+                Pedidos
+              </Link>
             </>
           )}
         </div>
